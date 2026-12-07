@@ -1,0 +1,8 @@
+window.EVENTS = [
+  {id:"EVT01",title:"Future of Web & AI",category:"Technology",date:"2026-12-18",time:"10:00 AM",location:"Hyderabad",description:"Explore practical AI tools, modern web experiences and the ideas shaping tomorrow.",symbol:"⌘",visual:"tech"},
+  {id:"EVT02",title:"Design Beyond Limits",category:"Design",date:"2026-12-22",time:"11:00 AM",location:"Hyderabad",description:"A creative meetup for visual thinkers, product designers and curious makers.",symbol:"✳",visual:"design"},
+  {id:"EVT03",title:"Indie Music Evening",category:"Music",date:"2026-12-27",time:"06:30 PM",location:"Guntur",description:"Discover independent artists and enjoy an evening of live performances.",symbol:"♫",visual:"music"},
+  {id:"EVT04",title:"Startup Connect",category:"Business",date:"2027-01-08",time:"09:30 AM",location:"Vijayawada",description:"Meet founders, exchange ideas and make meaningful professional connections.",symbol:"↗",visual:"business"},
+  {id:"EVT05",title:"Community Clean-up Day",category:"Community",date:"2027-01-14",time:"07:00 AM",location:"Hyderabad",description:"Come together for a positive local impact and a cleaner neighbourhood.",symbol:"♧",visual:"community"},
+  {id:"EVT06",title:"Build with JavaScript",category:"Technology",date:"2027-01-20",time:"10:30 AM",location:"Online",description:"A hands-on session covering browser fundamentals and interactive interfaces.",symbol:"</>",visual:"tech"}
+];
