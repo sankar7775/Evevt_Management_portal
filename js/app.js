@@ -1,10 +1,21 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const STORAGE_KEY = "eventhub_registrations";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwFXO3BuPDUnJ2TVseUNCc0gmoCPobqGrJg_lUZHUdBePX3cm3kToAtDQVBN1yiqcZtQQ/exec";
   const themeKey = "eventhub_theme";
   const formatDate = (value) => new Date(value + "T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
-  const getRegistrations = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; } };
-  const saveRegistrations = (records) => localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+
+  async function apiRequest(payload) {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow"
+    });
+    if (!response.ok) throw new Error("Server request failed (" + response.status + ").");
+    const result = await response.json();
+    if (!result.success) throw new Error(result.message || "The request could not be completed.");
+    return result;
+  }
 
   function renderEvents() {
     const query = $("eventSearch").value.trim().toLowerCase();
@@ -35,33 +46,41 @@
 
   function setError(id, message) { $(id).textContent = message || ""; }
   function validateForm(data) {
-    let valid = true;
     setError("nameError", data.name.length < 2 ? "Please enter your full name." : "");
     setError("emailError", !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) ? "Enter a valid email address." : "");
     setError("phoneError", data.phone.replace(/\D/g,"").length < 10 ? "Enter a valid phone number." : "");
     setError("eventError", !window.EVENTS.some(event => event.id === data.eventId) ? "Please choose an event." : "");
-    valid = data.name.length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) && data.phone.replace(/\D/g,"").length >= 10 && window.EVENTS.some(event => event.id === data.eventId) && $("consent").checked;
-    return valid;
+    return data.name.length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) && data.phone.replace(/\D/g,"").length >= 10 && window.EVENTS.some(event => event.id === data.eventId) && $("consent").checked;
   }
 
-  function makeRegistrationId() {
-    return "EVT-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2,6).toUpperCase();
-  }
-
-  $("registrationForm").addEventListener("submit", (event) => {
+  $("registrationForm").addEventListener("submit", async (event) => {
     event.preventDefault();
+    const button = $("registrationForm").querySelector(".submit-btn");
     const data = {name:$("fullName").value.trim(), email:$("email").value.trim(), phone:$("phone").value.trim(), eventId:$("selectedEvent").value};
     if (!validateForm(data)) return;
     const chosen = window.EVENTS.find(item => item.id === data.eventId);
-    const record = {id:makeRegistrationId(), name:data.name, email:data.email, phone:data.phone, event:chosen.title, eventId:chosen.id, registeredAt:new Date().toISOString()};
-    const records = getRegistrations();
-    records.unshift(record);
-    saveRegistrations(records);
-    $("successMessage").textContent = "Your registration ID is " + record.id + ". Keep it for your records.";
-    $("registrationSuccess").hidden = false;
-    $("registrationForm").querySelectorAll(".form-grid,.check-field,.submit-btn,.form-footnote").forEach(el => el.hidden = true);
-    $("registrationForm").reset();
-    document.dispatchEvent(new CustomEvent("eventhub:registrations-updated"));
+    button.disabled = true;
+    button.textContent = "Submitting…";
+    try {
+      const result = await apiRequest({
+        action: "register",
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        eventId: chosen.id,
+        eventTitle: chosen.title
+      });
+      $("successMessage").textContent = "Your registration ID is " + result.registrationId + ". Keep it for your records.";
+      $("registrationSuccess").hidden = false;
+      $("registrationForm").querySelectorAll(".form-grid,.check-field,.submit-btn,.form-footnote").forEach(el => el.hidden = true);
+      $("registrationForm").reset();
+      document.dispatchEvent(new CustomEvent("eventhub:registrations-updated"));
+    } catch (error) {
+      setError("eventError", error.message + " Please try again. If this continues, the Apps Script web app may need a CORS-compatible form endpoint.");
+    } finally {
+      button.disabled = false;
+      button.innerHTML = 'Complete registration <span>→</span>';
+    }
   });
 
   $("registerAnother").addEventListener("click", () => {
@@ -90,5 +109,5 @@
   $("year").textContent = new Date().getFullYear();
   populateEventOptions();
   renderEvents();
-  window.EventHub = {getRegistrations};
+  window.EventHub = {apiRequest};
 })();
